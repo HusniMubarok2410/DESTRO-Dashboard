@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>DESTRO - Sensor Simulator</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        padding: 30px;
+        background: #f1f5f9;
+        color: #1e293b;
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: auto;
+      }
+
+      h1 {
+        margin-bottom: 5px;
+      }
+
+      .subtitle {
+        color: #64748b;
+        margin-bottom: 25px;
+      }
+
+      .control-panel {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        border: 1px solid #e2e8f0;
+      }
+
+      button {
+        padding: 12px 22px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        margin-right: 10px;
+      }
+
+      #startBtn {
+        background: #16a34a;
+        color: white;
+      }
+
+      #stopBtn {
+        background: #dc2626;
+        color: white;
+      }
+
+      #resetBtn {
+        background: #2563eb;
+        color: white;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .phase {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f8fafc;
+        border-radius: 8px;
+      }
+
+      .phase-title {
+        font-size: 14px;
+        color: #64748b;
+      }
+
+      #phaseName {
+        font-size: 24px;
+        font-weight: bold;
+        margin-top: 5px;
+      }
+
+      .nodes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 20px;
+      }
+
+      .node {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+      }
+
+      .node h2 {
+        margin-top: 0;
+      }
+
+      .data {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 15px;
+      }
+
+      .item {
+        background: #f8fafc;
+        padding: 12px;
+        border-radius: 8px;
+      }
+
+      .label {
+        display: block;
+        color: #64748b;
+        font-size: 13px;
+      }
+
+      .value {
+        font-size: 22px;
+        font-weight: bold;
+        margin-top: 5px;
+      }
+
+      .log {
+        background: #0f172a;
+        color: #cbd5e1;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+        height: 250px;
+        overflow-y: auto;
+        font-family: monospace;
+        font-size: 13px;
+      }
+
+      .status {
+        margin-top: 15px;
+        font-size: 18px;
+        font-weight: bold;
+      }
+
+      .aman {
+        color: #16a34a;
+      }
+
+      .siaga {
+        color: #d97706;
+      }
+
+      .bahaya {
+        color: #dc2626;
+      }
+
+      @media (max-width: 700px) {
+        .nodes {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>DESTRO Sensor Simulator</h1>
+
+      <div class="subtitle">Simulasi kondisi muka air Node 01 dan Node 02</div>
+
+      <div class="control-panel">
+        <button id="startBtn" onclick="startSimulation()">▶ START SIMULATION</button>
+
+        <button id="stopBtn" onclick="stopSimulation()" disabled>■ STOP</button>
+
+        <button id="resetBtn" onclick="resetSimulation()">↻ RESET</button>
+
+        <div class="phase">
+          <div class="phase-title">Fase Simulasi</div>
+
+          <div id="phaseName">SIAP</div>
+
+          <div id="phaseDescription">Tekan START SIMULATION untuk memulai.</div>
+        </div>
+      </div>
+
+      <div class="nodes">
+        <!-- NODE 01 -->
+
+        <div class="node">
+          <h2>Node 01 - Hulu</h2>
+
+          <div class="data">
+            <div class="item">
+              <span class="label"> Ketinggian Air </span>
+
+              <div class="value" id="waterNode1">1.20 m</div>
+            </div>
+
+            <div class="item">
+              <span class="label"> Curah Hujan </span>
+
+              <div class="value" id="rainNode1">0 mm/h</div>
+            </div>
+
+            <div class="item">
+              <span class="label"> Battery </span>
+
+              <div class="value" id="batteryNode1">12.40 V</div>
+            </div>
+
+            <div class="item">
+              <span class="label"> RSSI </span>
+
+              <div class="value" id="rssiNode1">-65 dBm</div>
+            </div>
+          </div>
+
+          <div class="status" id="statusNode1">AMAN</div>
+        </div>
+
+        <!-- NODE 02 -->
+
+        <div class="node">
+          <h2>Node 02 - Hilir</h2>
+
+          <div class="data">
+            <div class="item">
+              <span class="label"> Ketinggian Air </span>
+
+              <div class="value" id="waterNode2">0.80 m</div>
+            </div>
+
+            <div class="item">
+              <span class="label"> Curah Hujan </span>
+
+              <div class="value">-</div>
+            </div>
+
+            <div class="item">
+              <span class="label"> Battery </span>
+
+              <div class="value" id="batteryNode2">12.20 V</div>
+            </div>
+
+            <div class="item">
+              <span class="label"> RSSI </span>
+
+              <div class="value" id="rssiNode2">-68 dBm</div>
+            </div>
+          </div>
+
+          <div class="status" id="statusNode2">AMAN</div>
+        </div>
+      </div>
+
+      <div class="log" id="log">[SYSTEM] Simulator siap.</div>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:3000";
+
+      let simulationTimer = null;
+      let currentPhase = 0;
+      let currentStep = 0;
+
+      /*
+==================================================
+FASE SIMULASI
+==================================================
+
+Setiap fase berlangsung 20 detik.
+
+Fase 0 : AMAN
+Fase 1 : SIAGA
+Fase 2 : BAHAYA
+Fase 3 : TURUN
+Fase 4 : AMAN
+
+*/
+
+      const phases = [
+        {
+          name: "FASE 1 - AMAN",
+          description: "Kondisi normal. Muka air masih di bawah batas SIAGA.",
+          node1: 1.2,
+          node2: 0.8,
+          rain: 2,
+        },
+
+        {
+          name: "FASE 2 - SIAGA",
+          description: "Muka air Node 01 mulai meningkat dan masuk kondisi SIAGA.",
+          node1: 1.6,
+          node2: 1.3,
+          rain: 10,
+        },
+
+        {
+          name: "FASE 3 - BAHAYA",
+          description: "Muka air meningkat tinggi. Node 01 mencapai kondisi BAHAYA.",
+          node1: 2.1,
+          node2: 1.8,
+          rain: 20,
+        },
+
+        {
+          name: "FASE 4 - PENURUNAN",
+          description: "Muka air mulai menurun setelah kondisi puncak.",
+          node1: 1.6,
+          node2: 1.7,
+          rain: 8,
+        },
+
+        {
+          name: "FASE 5 - AMAN KEMBALI",
+          description: "Muka air kembali normal.",
+          node1: 1.2,
+          node2: 0.9,
+          rain: 2,
+        },
+      ];
+
+      function getStatus(water) {
+        if (water < 1.5) {
+          return "AMAN";
+        } else if (water < 2.0) {
+          return "SIAGA";
+        } else {
+          return "BAHAYA";
+        }
+      }
+
+      function statusClass(status) {
+        if (status === "AMAN") {
+          return "aman";
+        }
+
+        if (status === "SIAGA") {
+          return "siaga";
+        }
+
+        return "bahaya";
+      }
+
+      function logMessage(message) {
+        const log = document.getElementById("log");
+
+        const time = new Date().toLocaleTimeString();
+
+        log.innerHTML += `<div>[${time}] ${message}</div>`;
+
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function updateDisplay(node1, node2, rain) {
+        const status1 = getStatus(node1);
+        const status2 = getStatus(node2);
+
+        document.getElementById("waterNode1").textContent = node1.toFixed(2) + " m";
+
+        document.getElementById("waterNode2").textContent = node2.toFixed(2) + " m";
+
+        document.getElementById("rainNode1").textContent = rain + " mm/h";
+
+        document.getElementById("batteryNode1").textContent = "12.40 V";
+
+        document.getElementById("batteryNode2").textContent = "12.20 V";
+
+        document.getElementById("rssiNode1").textContent = "-65 dBm";
+
+        document.getElementById("rssiNode2").textContent = "-68 dBm";
+
+        const statusElement1 = document.getElementById("statusNode1");
+
+        statusElement1.textContent = status1;
+        statusElement1.className = "status " + statusClass(status1);
+
+        const statusElement2 = document.getElementById("statusNode2");
+
+        statusElement2.textContent = status2;
+        statusElement2.className = "status " + statusClass(status2);
+      }
+
+      async function sendSensorData(nodeId, waterLevel, rainfall, battery, rssi) {
+        try {
+          const response = await fetch(`${API_URL}/api/sensor`, {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify({
+              node_id: nodeId,
+
+              water_level: waterLevel,
+
+              rainfall: rainfall,
+
+              battery: battery,
+
+              rssi: rssi,
+            }),
+          });
+
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+
+          return true;
+        } catch (error) {
+          logMessage(`ERROR ${nodeId}: ${error.message}`);
+
+          return false;
+        }
+      }
+
+      async function sendCurrentPhase() {
+        const phase = phases[currentPhase];
+
+        let node1 = phase.node1;
+        let node2 = phase.node2;
+
+        /*
+    Sedikit variasi supaya data tidak
+    selalu angka yang sama.
+    */
+
+        const variation1 = Math.random() * 0.04 - 0.02;
+
+        const variation2 = Math.random() * 0.04 - 0.02;
+
+        node1 += variation1;
+        node2 += variation2;
+
+        const rain = phase.rain + Math.floor(Math.random() * 3);
+
+        updateDisplay(node1, node2, rain);
+
+        const status1 = getStatus(node1);
+
+        const status2 = getStatus(node2);
+
+        await sendSensorData("NODE_01", node1, rain, 12.4, -65);
+
+        await sendSensorData("NODE_02", node2, null, 12.2, -68);
+
+        logMessage(`${phase.name} | NODE_01=${node1.toFixed(2)}m (${status1}) | NODE_02=${node2.toFixed(2)}m (${status2})`);
+      }
+
+      function startSimulation() {
+        if (simulationTimer !== null) {
+          return;
+        }
+
+        currentPhase = 0;
+
+        document.getElementById("startBtn").disabled = true;
+
+        document.getElementById("stopBtn").disabled = false;
+
+        logMessage("SIMULASI DIMULAI");
+
+        sendCurrentPhase();
+
+        simulationTimer = setInterval(() => {
+          currentPhase++;
+
+          if (currentPhase >= phases.length) {
+            currentPhase = 0;
+          }
+
+          document.getElementById("phaseName").textContent = phases[currentPhase].name;
+
+          document.getElementById("phaseDescription").textContent = phases[currentPhase].description;
+
+          sendCurrentPhase();
+        }, 20000);
+      }
+
+      function stopSimulation() {
+        if (simulationTimer !== null) {
+          clearInterval(simulationTimer);
+
+          simulationTimer = null;
+        }
+
+        document.getElementById("startBtn").disabled = false;
+
+        document.getElementById("stopBtn").disabled = true;
+
+        logMessage("SIMULASI DIHENTIKAN");
+      }
+
+      function resetSimulation() {
+        stopSimulation();
+
+        currentPhase = 0;
+
+        document.getElementById("phaseName").textContent = "SIAP";
+
+        document.getElementById("phaseDescription").textContent = "Tekan START SIMULATION untuk memulai.";
+
+        updateDisplay(1.2, 0.8, 2);
+
+        logMessage("Simulator di-reset.");
+      }
+
+      window.addEventListener("beforeunload", () => {
+        if (simulationTimer !== null) {
+          clearInterval(simulationTimer);
+        }
+      });
+    </script>
+  </body>
+</html>
