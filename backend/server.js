@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const Database = require("better-sqlite3");
+const fs = require("fs");
 
 const app = express();
 
@@ -30,8 +31,13 @@ app.use(express.static(path.join(__dirname, "../frontend")));
 
 // Lokasi database:
 // DESTRO-Dashboard/database/destro.db
-const databasePath = path.join(__dirname, "../database/destro.db");
+const databaseDir = path.join(__dirname, "../database");
 
+if (!fs.existsSync(databaseDir)) {
+  fs.mkdirSync(databaseDir, { recursive: true });
+}
+
+const databasePath = path.join(databaseDir, "destro.db");
 const db = new Database(databasePath);
 
 // =====================================
