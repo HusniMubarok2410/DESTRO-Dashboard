@@ -3,409 +3,325 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DESTRO - Flood Early Warning System</title>
+    <meta name="theme-color" content="#0b1730" />
 
-    <link rel="stylesheet" href="style.css" />
+    <title>DESTRO | Flood Monitoring System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css" />
   </head>
 
   <body>
-    <div class="dashboard-container">
-      <!-- SIDEBAR -->
-      <aside class="sidebar">
-        <div class="logo">
-          <div class="logo-icon">D</div>
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-mark">D</div>
+        <div>
+          <h1>DESTRO<span>.</span></h1>
+          <p>Flood Early Warning Monitoring System</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="system-status">
+          <span class="status-dot"></span>
+          <span>SYSTEM ONLINE</span>
+        </div>
+        <div class="header-label">BATU BUSUAK · PADANG</div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="welcome-section">
+        <div>
+          <p class="eyebrow">DASHBOARD MONITORING</p>
+          <h2>River Monitoring Overview</h2>
+          <p class="welcome-desc">Pemantauan kondisi muka air dan curah hujan Batang Kuranji secara real-time.</p>
+        </div>
+        <div class="monitoring-tag">
+          <span class="pulse-dot"></span>
+          LIVE MONITORING
+        </div>
+      </section>
+
+      <!-- STATUS UTAMA -->
+      <section class="status-section">
+        <div class="section-heading">
           <div>
-            <h2>DESTRO</h2>
-            <span>Flood Early Warning</span>
+            <p class="section-kicker">SYSTEM OVERVIEW</p>
+            <h2>Status Sistem</h2>
           </div>
+          <span class="section-note">Kondisi keseluruhan</span>
         </div>
 
-        <nav class="sidebar-nav">
-          <a href="#dashboard" class="nav-item active">
-            <span>▦</span>
-            Dashboard
-          </a>
-
-          <a href="#monitoring" class="nav-item">
-            <span>◉</span>
-            Monitoring Node
-          </a>
-
-          <a href="#history" class="nav-item">
-            <span>▤</span>
-            Riwayat Data
-          </a>
-
-          <a href="#hardware" class="nav-item">
-            <span>⚙</span>
-            Status Perangkat
-          </a>
-        </nav>
-
-        <div class="sidebar-footer">
-          <div class="sidebar-indicator"></div>
-          <div>
-            <strong>Sistem Monitoring</strong>
-            <small>Prototype DESTRO</small>
+        <div class="main-status aman" id="mainSystemStatus">
+          <div class="status-icon" id="mainStatusIcon">✓</div>
+          <div class="main-status-content">
+            <span class="status-caption">STATUS PERINGATAN</span>
+            <h2 id="mainStatusText">AMAN</h2>
+            <p id="mainStatusDescription">Sistem monitoring berjalan normal</p>
           </div>
+          <div class="status-decoration">DESTRO</div>
         </div>
-      </aside>
+      </section>
 
-      <!-- MAIN CONTENT -->
-      <main class="main-content" id="dashboard">
-        <!-- HEADER -->
-        <header class="topbar">
-          <div class="page-heading">
-            <h1>Dashboard Monitoring</h1>
-            <p>Sistem Monitoring dan Peringatan Dini Risiko Banjir Bandang (Galodo)</p>
+      <!-- MONITORING NODE -->
+      <section>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">FIELD DEVICES</p>
+            <h2>Monitoring Node</h2>
           </div>
+          <span class="section-note">2 titik pemantauan</span>
+        </div>
 
-          <div class="topbar-right">
-            <div class="system-connection">
-              <span class="status-dot offline"></span>
-              <span id="headerSystemStatus">SYSTEM DISCONNECTED</span>
-            </div>
-
-            <div class="date-info">
-              <span>BATU BUSUAK, PADANG</span>
-            </div>
-          </div>
-        </header>
-
-        <!-- MAIN STATUS -->
-        <section class="main-status-section">
-          <div class="main-status belum-terhubung" id="mainSystemStatus">
-            <div class="main-status-icon" id="mainStatusIcon">×</div>
-
-            <div class="main-status-content">
-              <span class="status-label">STATUS SISTEM</span>
-
-              <h2 id="mainStatusText">BELUM TERHUBUNG</h2>
-
-              <p id="mainStatusDescription">Belum ada data yang diterima dari kedua node monitoring.</p>
-            </div>
-
-            <div class="live-badge">
-              <span class="pulse-dot"></span>
-              <span id="liveMonitoringStatus">MENUNGGU DATA</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- SUMMARY CARDS -->
-        <section class="summary-grid">
-          <div class="summary-card">
-            <div class="summary-card-top">
-              <span>Node Monitoring</span>
-              <span class="summary-icon blue">◉</span>
-            </div>
-
-            <h2>2</h2>
-            <p>Jumlah node yang direncanakan</p>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-card-top">
-              <span>Node Terhubung</span>
-              <span class="summary-icon green">⌁</span>
-            </div>
-
-            <h2 id="connectedNodeCount">0 / 2</h2>
-            <p>Node yang mengirimkan data aktif</p>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-card-top">
-              <span>Ketinggian Air Tertinggi</span>
-              <span class="summary-icon cyan">≋</span>
-            </div>
-
-            <h2 id="highestWaterLevel">-- <small>m</small></h2>
-            <p>Data terakhir dari node monitoring</p>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-card-top">
-              <span>Curah Hujan</span>
-              <span class="summary-icon orange">☂</span>
-            </div>
-
-            <h2 id="currentRainfall">-- <small>mm/jam</small></h2>
-            <p>Data curah hujan Node 01</p>
-          </div>
-        </section>
-
-        <!-- NODE MONITORING -->
-        <section class="content-section" id="monitoring">
-          <div class="section-heading">
-            <div>
-              <h2>Monitoring Node</h2>
-              <p>Pemantauan kondisi sensor pada masing-masing node</p>
-            </div>
-
-            <span class="section-tag">2 NODE SYSTEM</span>
-          </div>
-
-          <div class="node-grid">
-            <!-- NODE 01 -->
-            <div class="node-card">
-              <div class="node-card-header">
-                <div class="node-title">
-                  <div class="node-icon node-one">N1</div>
-
-                  <div>
-                    <h3>NODE 01</h3>
-                    <p>Area Hulu Sungai</p>
-                  </div>
-                </div>
-
-                <span class="node-connection offline" id="connectionNode1"> ● BELUM TERHUBUNG </span>
-              </div>
-
-              <div class="node-location">
-                <span>📍</span>
-                <span>Monitoring Ketinggian Air dan Curah Hujan</span>
-              </div>
-
-              <div class="sensor-grid">
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>≋</span>
-                    Ketinggian Air
-                  </div>
-
-                  <h2 id="waterNode1">--</h2>
-                  <small>Meter (m)</small>
-                </div>
-
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>☂</span>
-                    Curah Hujan
-                  </div>
-
-                  <h2 id="rainNode1">--</h2>
-                  <small>mm/jam</small>
-                </div>
-
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>ϟ</span>
-                    Tegangan Baterai
-                  </div>
-
-                  <h2 id="batteryNode1">--</h2>
-                  <small>Volt (V)</small>
-                </div>
-
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>⌁</span>
-                    Kekuatan Sinyal
-                  </div>
-
-                  <h2 id="rssiNode1">--</h2>
-                  <small>dBm</small>
+        <div class="node-container">
+          <!-- NODE 01 -->
+          <article class="node-card node-upstream">
+            <div class="node-header">
+              <div class="node-title-wrap">
+                <div class="node-symbol">01</div>
+                <div>
+                  <span class="node-type">UPSTREAM MONITORING</span>
+                  <h3>NODE 01</h3>
+                  <p>Hulu Batang Kuranji</p>
                 </div>
               </div>
-
-              <div class="node-status-footer">
-                <span>Status Kondisi Air</span>
-
-                <strong id="statusNode1" class="status-offline"> BELUM TERHUBUNG </strong>
-              </div>
+              <span class="online" id="connectionNode1">● ONLINE</span>
             </div>
 
-            <!-- NODE 02 -->
-            <div class="node-card">
-              <div class="node-card-header">
-                <div class="node-title">
-                  <div class="node-icon node-two">N2</div>
-
-                  <div>
-                    <h3>NODE 02</h3>
-                    <p>Area Hilir Sungai</p>
-                  </div>
-                </div>
-
-                <span class="node-connection offline" id="connectionNode2"> ● BELUM TERHUBUNG </span>
-              </div>
-
-              <div class="node-location">
-                <span>📍</span>
-                <span>Monitoring Ketinggian Muka Air</span>
-              </div>
-
-              <div class="sensor-grid">
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>≋</span>
-                    Ketinggian Air
-                  </div>
-
-                  <h2 id="waterNode2">--</h2>
-                  <small>Meter (m)</small>
-                </div>
-
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>☂</span>
-                    Curah Hujan
-                  </div>
-
-                  <h2 id="rainNode2">--</h2>
-                  <small>mm/jam</small>
-                </div>
-
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>ϟ</span>
-                    Tegangan Baterai
-                  </div>
-
-                  <h2 id="batteryNode2">--</h2>
-                  <small>Volt (V)</small>
-                </div>
-
-                <div class="sensor-card">
-                  <div class="sensor-card-label">
-                    <span>⌁</span>
-                    Kekuatan Sinyal
-                  </div>
-
-                  <h2 id="rssiNode2">--</h2>
-                  <small>dBm</small>
-                </div>
-              </div>
-
-              <div class="node-status-footer">
-                <span>Status Kondisi Air</span>
-
-                <strong id="statusNode2" class="status-offline"> BELUM TERHUBUNG </strong>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- WATER LEVEL CHART -->
-        <section class="content-section" id="history">
-          <div class="section-heading">
-            <div>
-              <h2>Grafik Ketinggian Muka Air</h2>
-              <p>Visualisasi perubahan ketinggian air dari kedua node</p>
-            </div>
-
-            <span class="section-tag">REAL-TIME DATA</span>
-          </div>
-
-          <div class="chart-card">
-            <div class="chart-header">
+            <div class="water-highlight">
               <div>
-                <h3>Water Level Monitoring</h3>
-                <p>Perbandingan data Node 01 dan Node 02</p>
+                <p>Ketinggian Muka Air</p>
+                <span class="water-value" id="waterNode1">1.25 m</span>
+              </div>
+              <div class="water-icon">≈</div>
+            </div>
+
+            <div class="sensor-grid">
+              <div class="sensor">
+                <span class="sensor-icon">🌧️</span>
+                <p>Curah Hujan</p>
+                <h2 id="rainNode1">32.5 mm/h</h2>
               </div>
 
-              <div class="chart-legend">
-                <span>
-                  <i class="legend-node-one"></i>
-                  Node 01
-                </span>
+              <div class="sensor">
+                <span class="sensor-icon">🔋</span>
+                <p>Tegangan Baterai</p>
+                <h2 id="batteryNode1">12.4 V</h2>
+              </div>
 
-                <span>
-                  <i class="legend-node-two"></i>
-                  Node 02
-                </span>
+              <div class="sensor">
+                <span class="sensor-icon">📶</span>
+                <p>Sinyal Wi-Fi</p>
+                <h2 id="rssiNode1">-65 dBm</h2>
+              </div>
+
+              <div class="sensor status-sensor">
+                <span class="sensor-icon">◉</span>
+                <p>Status Node</p>
+                <h2 id="statusNode1">-</h2>
               </div>
             </div>
+            <div class="node-footer">
+              <span>Lokasi pemantauan</span>
+              <strong>Area Hulu</strong>
+            </div>
+          </article>
 
-            <div class="chart-container">
-              <canvas id="waterLevelChart"></canvas>
+          <!-- NODE 02 -->
+          <article class="node-card node-downstream">
+            <div class="node-header">
+              <div class="node-title-wrap">
+                <div class="node-symbol">02</div>
+                <div>
+                  <span class="node-type">DOWNSTREAM MONITORING</span>
+                  <h3>NODE 02</h3>
+                  <p>Hilir Batang Kuranji</p>
+                </div>
+              </div>
+              <span class="online" id="connectionNode2">● ONLINE</span>
             </div>
 
-            <div class="chart-footer">
-              <span>Terakhir diperbarui:</span>
-              <strong id="lastUpdate">Belum ada data sensor yang diterima</strong>
+            <div class="water-highlight">
+              <div>
+                <p>Ketinggian Muka Air</p>
+                <span class="water-value" id="waterNode2">0.85 m</span>
+              </div>
+              <div class="water-icon">≈</div>
             </div>
-          </div>
-        </section>
 
-        <!-- HARDWARE STATUS -->
-        <section class="content-section" id="hardware">
-          <div class="section-heading">
-            <div>
-              <h2>Status Perangkat</h2>
-              <p>Informasi status perangkat pada sistem monitoring</p>
-            </div>
-          </div>
+            <div class="sensor-grid">
+              <div class="sensor">
+                <span class="sensor-icon">🌧️</span>
+                <p>Curah Hujan</p>
+                <h2 id="rainNode2">-</h2>
+              </div>
 
-          <div class="hardware-grid">
-            <div class="hardware-card">
-              <div class="hardware-icon">▣</div>
+              <div class="sensor">
+                <span class="sensor-icon">🔋</span>
+                <p>Tegangan Baterai</p>
+                <h2 id="batteryNode2">12.1 V</h2>
+              </div>
 
-              <div class="hardware-info">
-                <h4>ESP32 Node 01</h4>
-                <p>Mikrokontroler Node Hulu</p>
+              <div class="sensor">
+                <span class="sensor-icon">📶</span>
+                <p>Sinyal Wi-Fi</p>
+                <h2 id="rssiNode2">-68 dBm</h2>
+              </div>
 
-                <strong id="deviceNode1Status" class="device-offline"> ● BELUM TERHUBUNG </strong>
+              <div class="sensor status-sensor">
+                <span class="sensor-icon">◉</span>
+                <p>Status Node</p>
+                <h2 id="statusNode2">-</h2>
               </div>
             </div>
-
-            <div class="hardware-card">
-              <div class="hardware-icon">▣</div>
-
-              <div class="hardware-info">
-                <h4>ESP32 Node 02</h4>
-                <p>Mikrokontroler Node Hilir</p>
-
-                <strong id="deviceNode2Status" class="device-offline"> ● BELUM TERHUBUNG </strong>
-              </div>
+            <div class="node-footer">
+              <span>Lokasi pemantauan</span>
+              <strong>Area Hilir</strong>
             </div>
+          </article>
+        </div>
+      </section>
 
-            <div class="hardware-card">
-              <div class="hardware-icon">◎</div>
-
-              <div class="hardware-info">
-                <h4>Sensor JSN-SR04T</h4>
-                <p>Sensor Ketinggian Muka Air</p>
-
-                <strong class="device-offline"> ● MENUNGGU DATA </strong>
-              </div>
-            </div>
-
-            <div class="hardware-card">
-              <div class="hardware-icon">⌁</div>
-
-              <div class="hardware-info">
-                <h4>MiFi 4G LTE</h4>
-                <p>Komunikasi Internet</p>
-
-                <strong class="device-offline"> ● STATUS TIDAK TERSEDIA </strong>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- FOOTER -->
-        <footer class="dashboard-footer">
+      <!-- GRAFIK -->
+      <section class="chart-section">
+        <div class="section-heading">
           <div>
-            <strong>DESTRO</strong>
-            <span>Flood Early Warning System</span>
+            <p class="section-kicker">DATA ANALYTICS</p>
+            <h2>Grafik Ketinggian Muka Air</h2>
+          </div>
+          <span class="section-note">Data historis sensor</span>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-top">
+            <div>
+              <h3>Water Level Trend</h3>
+              <p>Perbandingan perubahan muka air pada kedua node</p>
+            </div>
+            <span class="chart-live"><span></span> LIVE DATA</span>
           </div>
 
-          <p>Prototype Sistem Monitoring dan Peringatan Dini Risiko Banjir Bandang (Galodo)</p>
+          <div class="chart-container">
+            <canvas id="waterLevelChart"></canvas>
+          </div>
 
-          <span>© 2026 DESTRO Dashboard</span>
-        </footer>
-      </main>
-    </div>
+          <div class="chart-info">
+            <div>
+              <span class="legend-node1"></span>
+              Node 01 - Hulu
+            </div>
+            <div>
+              <span class="legend-node2"></span>
+              Node 02 - Hilir
+            </div>
+          </div>
 
-    <!-- JAVASCRIPT -->
+          <div class="chart-footer">
+            <span id="lastUpdate">Data terakhir diperbarui: -</span>
+            <span>Auto refresh · 5 detik</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATUS PERANGKAT -->
+      <section>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">HARDWARE STATUS</p>
+            <h2>Status Perangkat</h2>
+          </div>
+          <span class="section-note">Komponen sistem</span>
+        </div>
+
+        <div class="device-grid">
+          <div class="device">
+            <div class="device-icon">▣</div>
+            <div>
+              <span>ESP32 Node 01</span>
+              <strong class="device-online">● ONLINE</strong>
+            </div>
+          </div>
+
+          <div class="device">
+            <div class="device-icon">▣</div>
+            <div>
+              <span>ESP32 Node 02</span>
+              <strong class="device-online">● ONLINE</strong>
+            </div>
+          </div>
+
+          <div class="device">
+            <div class="device-icon">⌁</div>
+            <div>
+              <span>Sensor JSN-SR04T</span>
+              <strong class="device-online">● NORMAL</strong>
+            </div>
+          </div>
+
+          <div class="device">
+            <div class="device-icon">⌁</div>
+            <div>
+              <span>MiFi 4G LTE</span>
+              <strong class="device-online">● CONNECTED</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOKASI -->
+      <section>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">MONITORING AREA</p>
+            <h2>Lokasi Pemasangan</h2>
+          </div>
+          <span class="section-note">Batu Busuak, Padang</span>
+        </div>
+
+        <div class="location-box">
+          <div class="location-header">
+            <div class="location-symbol">⌖</div>
+            <div>
+              <h3>Batu Busuak, Padang</h3>
+              <p>Sungai Batang Kuranji · Sumatera Barat</p>
+            </div>
+          </div>
+
+          <p class="location-description">Sistem monitoring terdiri dari dua titik pemantauan untuk mengamati perubahan ketinggian muka air dari area hulu menuju area hilir.</p>
+
+          <div class="location-info">
+            <div>
+              <span>TITIK PEMANTAUAN 01</span>
+              <strong>NODE 01</strong>
+              <p>Hulu</p>
+            </div>
+
+            <div>
+              <span>TITIK PEMANTAUAN 02</span>
+              <strong>NODE 02</strong>
+              <p>Hilir</p>
+            </div>
+
+            <div>
+              <span>JARAK ANTAR NODE</span>
+              <strong>± 830 m</strong>
+              <p>Perkiraan jarak</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-brand">DESTRO<span>.</span></div>
+      <p>Flood Early Warning Monitoring System</p>
+      <p>© 2026 DESTRO Monitoring System · Teknik Elektro</p>
+    </footer>
+
     <script src="script.js"></script>
   </body>
 </html>
