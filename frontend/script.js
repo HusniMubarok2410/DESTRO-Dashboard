@@ -1,11 +1,18 @@
 // ======================================
-// KONFIGURASI
+// KONFIGURASI DESTRO
 // ======================================
 
 const API_URL = "https://destro-dashboard-production.up.railway.app";
 
+const REFRESH_INTERVAL = 5000;
+const ONLINE_TIMEOUT = 15000;
+
+// Status terakhir masing-masing node
+let statusNode1 = null;
+let statusNode2 = null;
+
 // ======================================
-// MENGAMBIL DATA TERBARU DARI DATABASE
+// MENGAMBIL DATA TERBARU DARI SERVER
 // ======================================
 
 async function loadNodeData(nodeId) {
@@ -13,22 +20,20 @@ async function loadNodeData(nodeId) {
     const response = await fetch(`${API_URL}/api/latest/${nodeId}`);
 
     if (!response.ok) {
-      throw new Error(`Data ${nodeId} tidak tersedia`);
+      throw new Error(`HTTP Error: ${response.status}`);
     }
 
     const data = await response.json();
 
     console.log(`${nodeId}:`, data);
 
-    // Jika server belum memiliki data node
-    if (data.success === false) {
+    if (!data || data.success === false) {
       return null;
     }
 
     return data;
   } catch (error) {
     console.error(`Gagal mengambil ${nodeId}:`, error);
-
     return null;
   }
 }
@@ -47,111 +52,299 @@ async function loadHistoryData() {
 
     const data = await response.json();
 
-    console.log("History:", data);
-
-    return data;
+    return Array.isArray(data) ? data : [];
   } catch (error) {
-    console.error("Gagal mengambil data history:", error);
-
+    console.error("Gagal mengambil history:", error);
     return [];
   }
 }
 
 // ======================================
-// UPDATE DASHBOARD
+// KONVERSI TIMESTAMP DATABASE
 // ======================================
 
-async function updateDashboard() {
-  // Ambil data terbaru dari masing-masing node
-  const node1 = await loadNodeData("NODE_01");
-
-  const node2 = await loadNodeData("NODE_02");
-
-  // ==================================
-  // VARIABEL STATUS NODE
-  // ==================================
-
-  let statusNode1 = null;
-  let statusNode2 = null;
-  // ==================================
-  // NODE 01
-  // ==================================
-
-  if (node1) {
-    // Ketinggian muka air
-    document.getElementById("waterNode1").textContent = node1.water_level + " m";
-
-    // Curah hujan
-    document.getElementById("rainNode1").textContent = node1.rainfall !== null ? node1.rainfall + " mm/h" : "-";
-
-    // Battery
-    document.getElementById("batteryNode1").textContent = node1.battery + " V";
-
-    // RSSI
-    document.getElementById("rssiNode1").textContent = node1.rssi + " dBm";
-
-    // Status Node 01
-    updateConnectionStatus("NODE_01", node1.timestamp);
-    const status1 = getWaterStatus(node1.water_level);
-
-    statusNode1 = status1.status;
-
-    const statusElement1 = document.getElementById("statusNode1");
-
-    statusElement1.textContent = status1.status;
-
-    // Hapus class sebelumnya
-    statusElement1.className = "";
-
-    // Tambahkan class status
-    statusElement1.classList.add("status-" + status1.className);
+function parseTimestamp(timestamp) {
+  if (!timestamp) {
+    return NaN;
   }
 
-  // ==================================
-  // NODE 02
-  // ==================================
+  let normalizedTimestamp = String(timestamp).trim();
 
-  if (node2) {
-    // Ketinggian muka air
-    document.getElementById("waterNode2").textContent = node2.water_level + " m";
-
-    // Curah hujan
-    document.getElementById("rainNode2").textContent = node2.rainfall !== null ? node2.rainfall + " mm/h" : "-";
-
-    // Battery
-    document.getElementById("batteryNode2").textContent = node2.battery + " V";
-
-    // RSSI
-    document.getElementById("rssiNode2").textContent = node2.rssi + " dBm";
-
-    // Status Node 02
-    updateConnectionStatus("NODE_02", node2.timestamp);
-    const status2 = getWaterStatus(node2.water_level);
-
-    statusNode2 = status2.status;
-
-    const statusElement2 = document.getElementById("statusNode2");
-
-    statusElement2.textContent = status2.status;
-
-    // Hapus class sebelumnya
-    statusElement2.className = "";
-
-    // Tambahkan class status
-    statusElement2.classList.add("status-" + status2.className);
+  // Format SQLite: YYYY-MM-DD HH:MM:SS
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(normalizedTimestamp)) {
+    normalizedTimestamp = normalizedTimestamp.replace(" ", "T") + "Z";
   }
 
-  // ==================================
-  // STATUS KESELURUHAN SISTEM
-  // ==================================
-
-  const systemStatus = getSystemStatus(statusNode1, statusNode2);
-
-  updateMainSystemStatus(systemStatus);
+  return new Date(normalizedTimestamp).getTime();
 }
 
 // ======================================
-// UPDATE STATUS UTAMA SISTEM
+// MEMERIKSA KESEGARAN DATA
+// ======================================
+
+function isFreshTimestamp(timestamp) {
+  const lastDataTime = parseTimestamp(timestamp);
+
+  if (!Number.isFinite(lastDataTime)) {
+    return false;
+  }
+
+  const difference = (Date.now() - lastDataTime) / 1000;
+
+  return difference >= 0 && difference < ONLINE_TIMEOUT / 1000;
+}
+
+// ======================================
+// MEMPERBARUI DASHBOARD
+// ======================================
+
+async function updateDashboard() {
+  const [node1, node2] = await Promise.all([loadNodeData("NODE_01"), loadNodeData("NODE_02")]);
+
+  // Periksa dan tampilkan masing-masing node
+  statusNode1 = updateNodeDisplay(1, node1);
+  statusNode2 = updateNodeDisplay(2, node2);
+
+  // Tentukan status keseluruhan sistem
+  const systemStatus = getSystemStatus(statusNode1, statusNode2);
+
+  updateMainSystemStatus(systemStatus);
+
+  updateHeaderStatus(statusNode1, statusNode2);
+}
+
+// ======================================
+// UPDATE TAMPILAN NODE
+// ======================================
+
+function updateNodeDisplay(nodeNumber, node) {
+  const prefix = `Node${nodeNumber}`;
+
+  const connectionElement = document.getElementById(`connectionNode${nodeNumber}`);
+
+  const waterElement = document.getElementById(`waterNode${nodeNumber}`);
+
+  const rainElement = document.getElementById(`rainNode${nodeNumber}`);
+
+  const batteryElement = document.getElementById(`batteryNode${nodeNumber}`);
+
+  const rssiElement = document.getElementById(`rssiNode${nodeNumber}`);
+
+  const statusElement = document.getElementById(`statusNode${nodeNumber}`);
+
+  // Jika belum pernah ada data
+  if (!node) {
+    setNodeUnavailable(nodeNumber, "BELUM TERHUBUNG");
+
+    return {
+      seen: false,
+      online: false,
+      waterStatus: null,
+    };
+  }
+
+  // Periksa waktu data terakhir
+  const online = isFreshTimestamp(node.timestamp);
+
+  // Data pernah diterima tetapi sudah kedaluwarsa
+  if (!online) {
+    setNodeUnavailable(nodeNumber, "OFFLINE");
+
+    return {
+      seen: true,
+      online: false,
+      waterStatus: null,
+    };
+  }
+
+  // Pastikan data ketinggian air valid
+  const waterLevel = Number(node.water_level);
+
+  if (node.water_level === null || node.water_level === undefined || !Number.isFinite(waterLevel)) {
+    setNodeUnavailable(nodeNumber, "OFFLINE");
+
+    return {
+      seen: true,
+      online: false,
+      waterStatus: null,
+    };
+  }
+
+  // ==================================
+  // UPDATE NILAI SENSOR
+  // ==================================
+
+  if (waterElement) {
+    waterElement.textContent = waterLevel.toFixed(3) + " m";
+  }
+
+  if (rainElement) {
+    rainElement.textContent = formatSensorValue(node.rainfall, " mm/h");
+  }
+
+  if (batteryElement) {
+    batteryElement.textContent = formatSensorValue(node.battery, " V");
+  }
+
+  if (rssiElement) {
+    rssiElement.textContent = formatSensorValue(node.rssi, " dBm");
+  }
+
+  // ==================================
+  // UPDATE KONEKSI NODE
+  // ==================================
+
+  if (connectionElement) {
+    connectionElement.textContent = "● ONLINE";
+    connectionElement.className = "online";
+  }
+
+  // ==================================
+  // UPDATE STATUS AIR
+  // ==================================
+
+  const waterStatus = getWaterStatus(waterLevel);
+
+  if (statusElement) {
+    statusElement.textContent = waterStatus.status;
+
+    statusElement.className = "status-" + waterStatus.className;
+  }
+
+  // ==================================
+  // UPDATE STATUS ESP32
+  // ==================================
+
+  setDeviceStatus(`deviceNode${nodeNumber}Status`, "● ONLINE", "online");
+
+  return {
+    seen: true,
+    online: true,
+    waterStatus: waterStatus.status,
+  };
+}
+
+// ======================================
+// FORMAT NILAI SENSOR
+// ======================================
+
+function formatSensorValue(value, unit) {
+  if (value === null || value === undefined || value === "") {
+    return "--";
+  }
+
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) {
+    return "--";
+  }
+
+  return number + unit;
+}
+
+// ======================================
+// JIKA NODE TIDAK TERHUBUNG
+// ======================================
+
+function setNodeUnavailable(nodeNumber, label) {
+  const elements = [`waterNode${nodeNumber}`, `rainNode${nodeNumber}`, `batteryNode${nodeNumber}`, `rssiNode${nodeNumber}`];
+
+  elements.forEach((id) => {
+    const element = document.getElementById(id);
+
+    if (element) {
+      element.textContent = "--";
+    }
+  });
+
+  const connection = document.getElementById(`connectionNode${nodeNumber}`);
+
+  if (connection) {
+    connection.textContent = "● " + label;
+
+    connection.className = "offline";
+  }
+
+  const status = document.getElementById(`statusNode${nodeNumber}`);
+
+  if (status) {
+    status.textContent = label;
+
+    status.className = "status-offline";
+  }
+
+  setDeviceStatus(`deviceNode${nodeNumber}Status`, "● " + label, "offline");
+}
+
+// ======================================
+// UPDATE STATUS PERANGKAT
+// ======================================
+
+function setDeviceStatus(elementId, text, state) {
+  const element = document.getElementById(elementId);
+
+  if (!element) {
+    return;
+  }
+
+  element.textContent = text;
+  element.className = "device-" + state;
+}
+
+// ======================================
+// STATUS AIR
+// ======================================
+
+function getWaterStatus(waterLevel) {
+  if (waterLevel < 1.5) {
+    return {
+      status: "AMAN",
+      className: "aman",
+    };
+  } else if (waterLevel < 2.0) {
+    return {
+      status: "SIAGA",
+      className: "siaga",
+    };
+  } else {
+    return {
+      status: "BAHAYA",
+      className: "bahaya",
+    };
+  }
+}
+
+// ======================================
+// STATUS KESELURUHAN SISTEM
+// ======================================
+
+function getSystemStatus(node1, node2) {
+  // Kedua node belum pernah mengirim data
+  if (!node1.seen && !node2.seen) {
+    return "BELUM TERHUBUNG";
+  }
+
+  // Salah satu atau kedua node tidak online
+  if (!node1.online || !node2.online) {
+    return "KONEKSI TERGANGGU";
+  }
+
+  // Jika kedua node online, periksa status air
+  const statuses = [node1.waterStatus, node2.waterStatus];
+
+  if (statuses.includes("BAHAYA")) {
+    return "BAHAYA";
+  }
+
+  if (statuses.includes("SIAGA")) {
+    return "SIAGA";
+  }
+
+  return "AMAN";
+}
+
+// ======================================
+// UPDATE STATUS UTAMA
 // ======================================
 
 function updateMainSystemStatus(systemStatus) {
@@ -163,211 +356,182 @@ function updateMainSystemStatus(systemStatus) {
 
   const mainStatusDescription = document.getElementById("mainStatusDescription");
 
-  // Pastikan elemen tersedia
   if (!mainStatus || !mainStatusText || !mainStatusIcon || !mainStatusDescription) {
     return;
   }
 
-  // Tampilkan status
   mainStatusText.textContent = systemStatus;
 
-  // Hapus class status lama
-  mainStatus.classList.remove("aman", "siaga", "bahaya");
+  mainStatus.classList.remove("aman", "siaga", "bahaya", "belum-terhubung", "koneksi-terganggu");
 
-  // Tambahkan class baru
-  mainStatus.classList.add(systemStatus.toLowerCase());
+  mainStatus.classList.add(systemStatus.toLowerCase().replaceAll(" ", "-"));
 
-  // =========================
-  // AMAN
-  // =========================
+  switch (systemStatus) {
+    case "AMAN":
+      mainStatusIcon.textContent = "✓";
 
-  if (systemStatus === "AMAN") {
-    mainStatusIcon.textContent = "✓";
+      mainStatusDescription.textContent = "Kedua node terhubung dan kondisi muka air berada dalam batas aman.";
 
-    mainStatusDescription.textContent = "Sistem monitoring berjalan normal";
-  }
+      break;
 
-  // =========================
-  // SIAGA
-  // =========================
-  else if (systemStatus === "SIAGA") {
-    mainStatusIcon.textContent = "!";
+    case "SIAGA":
+      mainStatusIcon.textContent = "!";
 
-    mainStatusDescription.textContent = "Terdapat kondisi siaga pada sistem";
-  }
+      mainStatusDescription.textContent = "Terdapat kondisi siaga pada salah satu atau kedua node monitoring.";
 
-  // =========================
-  // BAHAYA
-  // =========================
-  else {
-    mainStatusIcon.textContent = "!";
+      break;
 
-    mainStatusDescription.textContent = "Terdapat kondisi bahaya pada sistem";
-  }
-}
+    case "BAHAYA":
+      mainStatusIcon.textContent = "!";
 
-// ======================================
-// MENENTUKAN STATUS AIR
-// ======================================
+      mainStatusDescription.textContent = "Terdapat kondisi bahaya pada sistem monitoring. Waspadai potensi kenaikan muka air.";
 
-function getWaterStatus(waterLevel) {
-  // =========================
-  // AMAN
-  // =========================
+      break;
 
-  if (waterLevel < 1.5) {
-    return {
-      status: "AMAN",
-      className: "aman",
-    };
-  }
+    case "KONEKSI TERGANGGU":
+      mainStatusIcon.textContent = "⚠";
 
-  // =========================
-  // SIAGA
-  // =========================
-  else if (waterLevel < 2.0) {
-    return {
-      status: "SIAGA",
-      className: "siaga",
-    };
-  }
+      mainStatusDescription.textContent = "Salah satu atau kedua node tidak mengirimkan data secara normal.";
 
-  // =========================
-  // BAHAYA
-  // =========================
-  else {
-    return {
-      status: "BAHAYA",
-      className: "bahaya",
-    };
+      break;
+
+    default:
+      mainStatusIcon.textContent = "×";
+
+      mainStatusDescription.textContent = "Belum ada data yang diterima dari kedua node monitoring.";
   }
 }
 
 // ======================================
-// MENENTUKAN STATUS SISTEM
+// UPDATE HEADER DAN LIVE MONITORING
 // ======================================
 
-function getSystemStatus(statusNode1, statusNode2) {
-  const priority = {
-    AMAN: 1,
-    SIAGA: 2,
-    BAHAYA: 3,
-  };
+function updateHeaderStatus(node1, node2) {
+  const headerStatus = document.getElementById("headerSystemStatus");
 
-  if (priority[statusNode1] >= priority[statusNode2]) {
-    return statusNode1;
-  } else {
-    return statusNode2;
+  const liveStatus = document.getElementById("liveMonitoringStatus");
+
+  const statusDot = document.querySelector(".system-status .status-dot");
+
+  const anyOnline = node1.online || node2.online;
+
+  const bothOnline = node1.online && node2.online;
+
+  // HEADER
+  if (headerStatus) {
+    if (bothOnline) {
+      headerStatus.textContent = "SYSTEM ONLINE";
+    } else if (anyOnline) {
+      headerStatus.textContent = "PARTIAL CONNECTION";
+    } else {
+      headerStatus.textContent = "SYSTEM DISCONNECTED";
+    }
+  }
+
+  // WARNA STATUS HEADER
+  if (statusDot) {
+    statusDot.classList.remove("online", "offline");
+
+    statusDot.classList.add(bothOnline ? "online" : "offline");
+  }
+
+  // LABEL LIVE MONITORING
+  if (liveStatus) {
+    if (bothOnline) {
+      liveStatus.textContent = "LIVE MONITORING";
+    } else if (anyOnline) {
+      liveStatus.textContent = "PARTIAL MONITORING";
+    } else if (node1.seen || node2.seen) {
+      liveStatus.textContent = "KONEKSI TERGANGGU";
+    } else {
+      liveStatus.textContent = "MENUNGGU DATA";
+    }
   }
 }
 
 // ======================================
-// MEMBUAT GRAFIK
+// GRAFIK KETINGGIAN MUKA AIR
 // ======================================
 
 async function updateWaterLevelChart() {
-  const history = await loadHistoryData();
-
-  if (history.length === 0) {
-    console.log("Belum ada data history");
-
-    return;
-  }
-
-  // ==================================
-  // PISAHKAN DATA NODE
-  // ==================================
-
-  const node1Data = history.filter((item) => item.node_id === "NODE_01");
-
-  const node2Data = history.filter((item) => item.node_id === "NODE_02");
-
-  // ==================================
-  // URUTKAN BERDASARKAN WAKTU
-  // DARI LAMA → TERBARU
-  // ==================================
-
-  node1Data.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-
-  node2Data.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-
-  // ==================================
-  // AMBIL CANVAS
-  // ==================================
-
   const canvas = document.getElementById("waterLevelChart");
 
   if (!canvas) {
-    console.error("Canvas grafik tidak ditemukan");
-
     return;
   }
 
-  const ctx = canvas.getContext("2d");
+  const history = await loadHistoryData();
 
-  // ==================================
-  // RESPONSIVE CANVAS
-  // ==================================
+  const ctx = canvas.getContext("2d");
 
   const rect = canvas.getBoundingClientRect();
 
   const width = rect.width;
-
   const height = rect.height;
 
-  const devicePixelRatio = window.devicePixelRatio || 1;
+  if (width <= 0 || height <= 0) {
+    return;
+  }
 
-  canvas.width = width * devicePixelRatio;
+  const dpr = window.devicePixelRatio || 1;
 
-  canvas.height = height * devicePixelRatio;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
 
-  ctx.scale(devicePixelRatio, devicePixelRatio);
-
-  // ==================================
-  // BERSIHKAN CANVAS
-  // ==================================
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   ctx.clearRect(0, 0, width, height);
 
-  // ==================================
-  // AREA GRAFIK
-  // ==================================
+  // Jika belum ada data historis
+  if (!history.length) {
+    const lastUpdate = document.getElementById("lastUpdate");
 
+    if (lastUpdate) {
+      lastUpdate.textContent = "Belum ada data sensor yang diterima";
+    }
+
+    return;
+  }
+
+  // Pisahkan data kedua node
+  const node1Data = history.filter((item) => item.node_id === "NODE_01" && Number.isFinite(Number(item.water_level)));
+
+  const node2Data = history.filter((item) => item.node_id === "NODE_02" && Number.isFinite(Number(item.water_level)));
+
+  // Urutkan dari waktu lama ke terbaru
+  const sortByTime = (a, b) => parseTimestamp(a.timestamp) - parseTimestamp(b.timestamp);
+
+  node1Data.sort(sortByTime);
+  node2Data.sort(sortByTime);
+
+  const allValues = [...node1Data.map((item) => Number(item.water_level)), ...node2Data.map((item) => Number(item.water_level))];
+
+  if (!allValues.length) {
+    return;
+  }
+
+  // Pengaturan area grafik
   const paddingLeft = 55;
   const paddingRight = 20;
   const paddingTop = 20;
   const paddingBottom = 40;
 
   const graphWidth = width - paddingLeft - paddingRight;
-
   const graphHeight = height - paddingTop - paddingBottom;
-
-  // ==================================
-  // TENTUKAN NILAI MAKSIMUM
-  // ==================================
-
-  const allValues = [...node1Data.map((item) => Number(item.water_level)), ...node2Data.map((item) => Number(item.water_level))];
 
   let maxValue = Math.max(...allValues);
 
-  // Beri ruang di atas grafik
   maxValue = Math.ceil((maxValue + 0.2) * 10) / 10;
 
-  // Minimal skala 2 meter
   if (maxValue < 2) {
     maxValue = 2;
   }
 
   const minValue = 0;
 
-  // ==================================
-  // GAMBAR GRID HORIZONTAL
-  // ==================================
-
+  // Grid horizontal
   ctx.font = "12px Arial";
-
   ctx.textAlign = "right";
-
   ctx.textBaseline = "middle";
 
   const gridCount = 4;
@@ -377,49 +541,33 @@ async function updateWaterLevelChart() {
 
     const y = paddingTop + graphHeight - ((value - minValue) / (maxValue - minValue)) * graphHeight;
 
-    // Garis grid
     ctx.beginPath();
-
     ctx.moveTo(paddingLeft, y);
-
     ctx.lineTo(width - paddingRight, y);
 
     ctx.strokeStyle = "#e5e7eb";
-
     ctx.lineWidth = 1;
-
     ctx.stroke();
 
-    // Label nilai
     ctx.fillStyle = "#6b7280";
-
     ctx.fillText(value.toFixed(1), paddingLeft - 8, y);
   }
 
-  // ==================================
-  // LABEL SUMBU Y
-  // ==================================
-
+  // Label sumbu Y
   ctx.save();
 
   ctx.translate(15, height / 2);
-
   ctx.rotate(-Math.PI / 2);
 
   ctx.textAlign = "center";
-
   ctx.fillStyle = "#6b7280";
-
   ctx.font = "12px Arial";
 
   ctx.fillText("Ketinggian Air (m)", 0, 0);
 
   ctx.restore();
 
-  // ==================================
-  // FUNGSI KONVERSI DATA → POSISI
-  // ==================================
-
+  // Konversi posisi grafik
   function getX(index, total) {
     if (total <= 1) {
       return paddingLeft + graphWidth / 2;
@@ -432,12 +580,9 @@ async function updateWaterLevelChart() {
     return paddingTop + graphHeight - ((value - minValue) / (maxValue - minValue)) * graphHeight;
   }
 
-  // ==================================
-  // GAMBAR GARIS NODE
-  // ==================================
-
-  function drawNodeLine(data, lineStyle) {
-    if (data.length === 0) {
+  // Menggambar garis data
+  function drawNodeLine(data, color) {
+    if (!data.length) {
       return;
     }
 
@@ -445,7 +590,6 @@ async function updateWaterLevelChart() {
 
     data.forEach((item, index) => {
       const x = getX(index, data.length);
-
       const y = getY(Number(item.water_level));
 
       if (index === 0) {
@@ -455,147 +599,127 @@ async function updateWaterLevelChart() {
       }
     });
 
-    ctx.strokeStyle = lineStyle;
-
+    ctx.strokeStyle = color;
     ctx.lineWidth = 3;
-
     ctx.lineJoin = "round";
-
     ctx.lineCap = "round";
 
     ctx.stroke();
 
-    // ==================================
-    // TITIK DATA
-    // ==================================
-
+    // Titik data
     data.forEach((item, index) => {
       const x = getX(index, data.length);
-
       const y = getY(Number(item.water_level));
 
       ctx.beginPath();
-
       ctx.arc(x, y, 4, 0, Math.PI * 2);
 
-      ctx.fillStyle = lineStyle;
-
+      ctx.fillStyle = color;
       ctx.fill();
     });
   }
 
-  // ==================================
-  // GAMBAR NODE 01
-  // ==================================
-
+  // Node 01
   drawNodeLine(node1Data, "#2563eb");
 
-  // ==================================
-  // GAMBAR NODE 02
-  // ==================================
-
+  // Node 02
   drawNodeLine(node2Data, "#f59e0b");
 
-  // ==================================
-  // LABEL WAKTU
-  // ==================================
-
-  const latestData = history[0];
-
-  if (latestData) {
-    const lastUpdate = document.getElementById("lastUpdate");
-
-    if (lastUpdate) {
-      const date = new Date(latestData.timestamp);
-
-      lastUpdate.textContent = "Data terakhir diperbarui: " + date.toLocaleString("id-ID");
+  // Waktu data terbaru
+  const latestData = history.reduce((latest, item) => {
+    if (!latest) {
+      return item;
     }
+
+    return parseTimestamp(item.timestamp) > parseTimestamp(latest.timestamp) ? item : latest;
+  }, null);
+
+  const lastUpdate = document.getElementById("lastUpdate");
+
+  if (lastUpdate && latestData) {
+    const date = new Date(parseTimestamp(latestData.timestamp));
+
+    lastUpdate.textContent = "Data terakhir diperbarui: " + date.toLocaleString("id-ID");
   }
 }
 
 // ======================================
-// UPDATE SEMUA DATA
+// REFRESH DASHBOARD
 // ======================================
 
 async function refreshDashboard() {
-  await updateDashboard();
+  try {
+    await updateDashboard();
 
-  await updateWaterLevelChart();
+    await updateWaterLevelChart();
+  } catch (error) {
+    console.error("Gagal memperbarui dashboard:", error);
+  }
 }
 
 // ======================================
-// JALANKAN SAAT HALAMAN DIBUKA
+// STYLE TAMBAHAN STATUS
 // ======================================
 
-refreshDashboard();
-
-// ======================================
-// AUTO REFRESH SETIAP 5 DETIK
-// ======================================
-
-setInterval(refreshDashboard, 5000);
-
-// ======================================
-// MENENTUKAN STATUS KONEKSI NODE
-// ======================================
-
-function updateConnectionStatus(nodeId, timestamp) {
-  const connectionElement = document.getElementById(nodeId === "NODE_01" ? "connectionNode1" : "connectionNode2");
-
-  // Pastikan elemen ditemukan
-  if (!connectionElement) {
+function addStatusStyles() {
+  if (document.getElementById("destroStatusStyles")) {
     return;
   }
 
-  // ==================================
-  // WAKTU SEKARANG
-  // ==================================
+  const style = document.createElement("style");
 
-  const currentTime = new Date().getTime();
+  style.id = "destroStatusStyles";
 
-  // ==================================
-  // KONVERSI TIMESTAMP DATABASE
-  //
-  // SQLite CURRENT_TIMESTAMP
-  // menggunakan UTC.
-  //
-  // Contoh:
-  // 2026-12-01 19:45:00
-  // dianggap sebagai UTC
-  // ==================================
+  style.textContent = `
+        .online {
+            color: #16a34a !important;
+        }
 
-  const utcTimestamp = timestamp.replace(" ", "T") + "Z";
+        .offline {
+            color: #dc2626 !important;
+        }
 
-  const lastDataTime = new Date(utcTimestamp).getTime();
+        .device-online {
+            color: #16a34a !important;
+        }
 
-  // ==================================
-  // HITUNG SELISIH WAKTU
-  // ==================================
+        .device-offline {
+            color: #dc2626 !important;
+        }
 
-  const difference = (currentTime - lastDataTime) / 1000;
+        .status-offline {
+            color: #dc2626 !important;
+        }
 
-  console.log(`${nodeId} - Selisih waktu: ${difference.toFixed(1)} detik`);
+        .main-status.belum-terhubung {
+            border-color: #e5e7eb;
+        }
 
-  // ==================================
-  // ONLINE
-  // ==================================
+        .main-status.koneksi-terganggu {
+            border-color: #f59e0b;
+        }
 
-  if (difference >= 0 && difference < 15) {
-    connectionElement.textContent = "● ONLINE";
+        .main-status.koneksi-terganggu .status-icon {
+            background: #fef3c7;
+            color: #d97706;
+        }
 
-    connectionElement.classList.remove("offline");
+        .main-status.belum-terhubung .status-icon {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+    `;
 
-    connectionElement.classList.add("online");
-  }
-
-  // ==================================
-  // OFFLINE
-  // ==================================
-  else {
-    connectionElement.textContent = "● OFFLINE";
-
-    connectionElement.classList.remove("online");
-
-    connectionElement.classList.add("offline");
-  }
+  document.head.appendChild(style);
 }
+
+// ======================================
+// JALANKAN DASHBOARD
+// ======================================
+
+addStatusStyles();
+
+refreshDashboard();
+
+// Refresh setiap 5 detik
+setInterval(refreshDashboard, REFRESH_INTERVAL);
