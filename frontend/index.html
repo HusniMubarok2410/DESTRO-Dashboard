@@ -26,8 +26,8 @@
 
       <div class="header-right">
         <div class="system-status">
-          <span class="status-dot"></span>
-          <span>SYSTEM ONLINE</span>
+          <span class="status-dot offline"></span>
+          <span id="headerSystemStatus">SYSTEM DISCONNECTED</span>
         </div>
         <div class="header-label">BATU BUSUAK · PADANG</div>
       </div>
@@ -42,7 +42,7 @@
         </div>
         <div class="monitoring-tag">
           <span class="pulse-dot"></span>
-          LIVE MONITORING
+          <span id="liveMonitoringStatus">MENUNGGU DATA</span>
         </div>
       </section>
 
@@ -56,13 +56,19 @@
           <span class="section-note">Kondisi keseluruhan</span>
         </div>
 
-        <div class="main-status aman" id="mainSystemStatus">
-          <div class="status-icon" id="mainStatusIcon">✓</div>
-          <div class="main-status-content">
-            <span class="status-caption">STATUS PERINGATAN</span>
-            <h2 id="mainStatusText">AMAN</h2>
-            <p id="mainStatusDescription">Sistem monitoring berjalan normal</p>
-          </div>
+       <div class="main-status belum-terhubung" id="mainSystemStatus">
+    <div class="status-icon" id="mainStatusIcon">×</div>
+
+    <div class="main-status-content">
+        <span class="status-caption">STATUS PERINGATAN</span>
+        <h2 id="mainStatusText">BELUM TERHUBUNG</h2>
+        <p id="mainStatusDescription">
+            Belum ada data yang diterima dari kedua node monitoring.
+        </p>
+    </div>
+
+    <div class="status-decoration">DESTRO</div>
+</div>
           <div class="status-decoration">DESTRO</div>
         </div>
       </section>
@@ -89,13 +95,13 @@
                   <p>Hulu Batang Kuranji</p>
                 </div>
               </div>
-              <span class="online" id="connectionNode1">● ONLINE</span>
+              <span class="online offline" id="connectionNode1">● BELUM TERHUBUNG</span>
             </div>
 
             <div class="water-highlight">
               <div>
                 <p>Ketinggian Muka Air</p>
-                <span class="water-value" id="waterNode1">1.25 m</span>
+                <span class="water-value" id="waterNode1">--</span>
               </div>
               <div class="water-icon">≈</div>
             </div>
@@ -104,25 +110,25 @@
               <div class="sensor">
                 <span class="sensor-icon">🌧️</span>
                 <p>Curah Hujan</p>
-                <h2 id="rainNode1">32.5 mm/h</h2>
+                <h2 id="rainNode1">--</h2>
               </div>
 
               <div class="sensor">
                 <span class="sensor-icon">🔋</span>
                 <p>Tegangan Baterai</p>
-                <h2 id="batteryNode1">12.4 V</h2>
+                <h2 id="batteryNode1">--</h2>
               </div>
 
               <div class="sensor">
                 <span class="sensor-icon">📶</span>
                 <p>Sinyal Wi-Fi</p>
-                <h2 id="rssiNode1">-65 dBm</h2>
+                <h2 id="rssiNode1">--</h2>
               </div>
 
               <div class="sensor status-sensor">
                 <span class="sensor-icon">◉</span>
                 <p>Status Node</p>
-                <h2 id="statusNode1">-</h2>
+                <h2 id="statusNode1">BELUM TERHUBUNG</h2>
               </div>
             </div>
             <div class="node-footer">
@@ -142,13 +148,13 @@
                   <p>Hilir Batang Kuranji</p>
                 </div>
               </div>
-              <span class="online" id="connectionNode2">● ONLINE</span>
+              <span class="online offline" id="connectionNode2">● BELUM TERHUBUNG</span>
             </div>
 
             <div class="water-highlight">
               <div>
                 <p>Ketinggian Muka Air</p>
-                <span class="water-value" id="waterNode2">0.85 m</span>
+                <span class="water-value" id="waterNode2">--</span>
               </div>
               <div class="water-icon">≈</div>
             </div>
@@ -157,25 +163,25 @@
               <div class="sensor">
                 <span class="sensor-icon">🌧️</span>
                 <p>Curah Hujan</p>
-                <h2 id="rainNode2">-</h2>
+                <h2 id="rainNode2">--</h2>
               </div>
 
               <div class="sensor">
                 <span class="sensor-icon">🔋</span>
                 <p>Tegangan Baterai</p>
-                <h2 id="batteryNode2">12.1 V</h2>
+                <h2 id="batteryNode2">--</h2>
               </div>
 
               <div class="sensor">
                 <span class="sensor-icon">📶</span>
                 <p>Sinyal Wi-Fi</p>
-                <h2 id="rssiNode2">-68 dBm</h2>
+                <h2 id="rssiNode2">--</h2>
               </div>
 
               <div class="sensor status-sensor">
                 <span class="sensor-icon">◉</span>
                 <p>Status Node</p>
-                <h2 id="statusNode2">-</h2>
+                <h2 id="statusNode2">BELUM TERHUBUNG</h2>
               </div>
             </div>
             <div class="node-footer">
@@ -242,7 +248,9 @@
             <div class="device-icon">▣</div>
             <div>
               <span>ESP32 Node 01</span>
-              <strong class="device-online">● ONLINE</strong>
+              <strong class="device-offline" id="deviceNode1Status">
+    ● BELUM TERHUBUNG
+</strong>
             </div>
           </div>
 
@@ -250,7 +258,9 @@
             <div class="device-icon">▣</div>
             <div>
               <span>ESP32 Node 02</span>
-              <strong class="device-online">● ONLINE</strong>
+             <strong class="device-offline" id="deviceNode2Status">
+    ● BELUM TERHUBUNG
+</strong>
             </div>
           </div>
 
@@ -258,7 +268,7 @@
             <div class="device-icon">⌁</div>
             <div>
               <span>Sensor JSN-SR04T</span>
-              <strong class="device-online">● NORMAL</strong>
+              <strong class="device-offline">● MENUNGGU DATA</strong>
             </div>
           </div>
 
@@ -266,7 +276,7 @@
             <div class="device-icon">⌁</div>
             <div>
               <span>MiFi 4G LTE</span>
-              <strong class="device-online">● CONNECTED</strong>
+              <strong class="device-offline">● STATUS TIDAK TERSEDIA</strong>
             </div>
           </div>
         </div>

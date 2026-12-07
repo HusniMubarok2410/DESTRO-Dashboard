@@ -20,6 +20,11 @@ async function loadNodeData(nodeId) {
 
     console.log(`${nodeId}:`, data);
 
+    // Jika server belum memiliki data node
+    if (data.success === false) {
+      return null;
+    }
+
     return data;
   } catch (error) {
     console.error(`Gagal mengambil ${nodeId}:`, error);
@@ -66,9 +71,8 @@ async function updateDashboard() {
   // VARIABEL STATUS NODE
   // ==================================
 
-  let statusNode1 = "AMAN";
-  let statusNode2 = "AMAN";
-
+  let statusNode1 = null;
+  let statusNode2 = null;
   // ==================================
   // NODE 01
   // ==================================
