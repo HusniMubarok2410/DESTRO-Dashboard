@@ -68,16 +68,20 @@ function parseTimestamp(timestamp) {
     return NaN;
   }
 
-  let normalizedTimestamp = String(timestamp).trim();
+  const normalizedTimestamp = String(timestamp).trim();
 
   // Format SQLite: YYYY-MM-DD HH:MM:SS
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(normalizedTimestamp)) {
-    normalizedTimestamp = normalizedTimestamp.replace(" ", "T") + "Z";
+  const match = normalizedTimestamp.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+
+  if (match) {
+    const [, year, month, day, hour, minute, second] = match;
+
+    // Interpretasikan sebagai waktu lokal browser
+    return new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)).getTime();
   }
 
   return new Date(normalizedTimestamp).getTime();
 }
-
 // ======================================
 // MEMERIKSA KESEGARAN DATA
 // ======================================
@@ -296,7 +300,7 @@ function setDeviceStatus(elementId, text, state) {
 // ======================================
 
 function getWaterStatus(waterLevel) {
-  if (waterLevel < 1.5) {
+  if (waterLevel < 1) {
     return {
       status: "AMAN",
       className: "aman",
