@@ -92,7 +92,7 @@ function isFreshTimestamp(timestamp) {
 
   const difference = (Date.now() - lastDataTime) / 1000;
 
-  return difference >= 0 && difference < ONLINE_TIMEOUT / 1000;
+  return difference >= -10 && difference < ONLINE_TIMEOUT / 1000;
 }
 
 // ======================================
