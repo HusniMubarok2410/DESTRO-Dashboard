@@ -19,13 +19,16 @@ async function loadNodeData(nodeId) {
   try {
     const response = await fetch(`${API_URL}/api/latest/${nodeId}`);
 
+    // Node belum pernah mengirim data
+    if (response.status === 404) {
+      return null;
+    }
+
     if (!response.ok) {
       throw new Error(`HTTP Error: ${response.status}`);
     }
 
     const data = await response.json();
-
-    console.log(`${nodeId}:`, data);
 
     if (!data || data.success === false) {
       return null;
@@ -37,7 +40,6 @@ async function loadNodeData(nodeId) {
     return null;
   }
 }
-
 // ======================================
 // MENGAMBIL DATA HISTORIS
 // ======================================
@@ -68,16 +70,11 @@ function parseTimestamp(timestamp) {
     return NaN;
   }
 
-  const normalizedTimestamp = String(timestamp).trim();
+  let normalizedTimestamp = String(timestamp).trim();
 
   // Format SQLite: YYYY-MM-DD HH:MM:SS
-  const match = normalizedTimestamp.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
-
-  if (match) {
-    const [, year, month, day, hour, minute, second] = match;
-
-    // Interpretasikan sebagai waktu lokal browser
-    return new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)).getTime();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(normalizedTimestamp)) {
+    normalizedTimestamp = normalizedTimestamp.replace(" ", "T") + "Z";
   }
 
   return new Date(normalizedTimestamp).getTime();
@@ -103,20 +100,28 @@ function isFreshTimestamp(timestamp) {
 // ======================================
 
 async function updateDashboard() {
-  const [node1, node2] = await Promise.all([loadNodeData("NODE_01"), loadNodeData("NODE_02")]);
+  const results = await Promise.allSettled([loadNodeData("NODE_01"), loadNodeData("NODE_02")]);
 
-  // Periksa dan tampilkan masing-masing node
+  const node1 = results[0].status === "fulfilled" ? results[0].value : null;
+
+  const node2 = results[1].status === "fulfilled" ? results[1].value : null;
+
+  if (results[0].status === "rejected") {
+    console.error("Gagal mengambil NODE_01:", results[0].reason);
+  }
+
+  if (results[1].status === "rejected") {
+    console.warn("NODE_02 belum tersedia:", results[1].reason);
+  }
+
   statusNode1 = updateNodeDisplay(1, node1);
   statusNode2 = updateNodeDisplay(2, node2);
 
-  // Tentukan status keseluruhan sistem
   const systemStatus = getSystemStatus(statusNode1, statusNode2);
 
   updateMainSystemStatus(systemStatus);
-
   updateHeaderStatus(statusNode1, statusNode2);
 }
-
 // ======================================
 // UPDATE TAMPILAN NODE
 // ======================================
@@ -651,15 +656,28 @@ async function updateWaterLevelChart() {
 // REFRESH DASHBOARD
 // ======================================
 
+let isRefreshing = false;
+
 async function refreshDashboard() {
+  if (isRefreshing) return;
+
+  isRefreshing = true;
+
   try {
     await updateDashboard();
-
     await updateWaterLevelChart();
   } catch (error) {
     console.error("Gagal memperbarui dashboard:", error);
+  } finally {
+    isRefreshing = false;
   }
 }
+
+// Refresh setiap 5 detik
+setInterval(refreshDashboard, REFRESH_INTERVAL);
+
+// Jalankan pertama kali tanpa menunggu 5 detik
+refreshDashboard();
 
 // ======================================
 // STYLE TAMBAHAN STATUS
