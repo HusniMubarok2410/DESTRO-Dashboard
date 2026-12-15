@@ -5,7 +5,7 @@
 const API_URL = "https://destro-dashboard-production.up.railway.app";
 
 const REFRESH_INTERVAL = 5000;
-const ONLINE_TIMEOUT = 15000;
+const ONLINE_TIMEOUT = 30000;
 
 // Status terakhir masing-masing node
 let statusNode1 = null;
@@ -212,7 +212,7 @@ function updateNodeDisplay(nodeNumber, node) {
   // UPDATE STATUS AIR
   // ==================================
 
-  const waterStatus = getWaterStatus(waterLevel);
+  const waterStatus = getWaterStatus(waterLevel, Number(node.rainfall) || 0);
 
   if (statusElement) {
     statusElement.textContent = waterStatus.status;
