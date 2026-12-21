@@ -943,3 +943,65 @@ footer p + p {
     flex-direction: column;
   }
 }
+/* =====================================
+   EXPORT DATA EXCEL
+===================================== */
+
+.export-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 28px;
+  margin: 25px 0;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+}
+
+.export-section h2 {
+  margin: 5px 0;
+  color: #0b1730;
+  font-size: 20px;
+}
+
+.export-section p:not(.section-kicker) {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.export-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  background: #0b5ed7;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 10px;
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+.export-button:hover {
+  background: #084298;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(11, 94, 215, 0.2);
+}
+
+@media (max-width: 600px) {
+  .export-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .export-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

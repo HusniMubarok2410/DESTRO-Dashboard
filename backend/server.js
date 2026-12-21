@@ -4,6 +4,7 @@ const path = require("path");
 const https = require("https");
 const Database = require("better-sqlite3");
 const fs = require("fs");
+const ExcelJS = require("exceljs");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -317,29 +318,85 @@ app.get("/api/history", (req, res) => {
 });
 
 // Mengambil data terbaru berdasarkan node
-app.get("/api/latest/:node_id", (req, res) => {
-  const node_id = req.params.node_id;
-
-  const data = db
-    .prepare(
-      `
+// =====================================
+// EXPORT DATA SENSOR KE FILE EXCEL
+// =====================================
+app.get("/api/export-excel", async (req, res) => {
+  try {
+    // Mengambil seluruh data dari database
+    const allData = db
+      .prepare(
+        `
       SELECT *
       FROM sensor_data
-      WHERE node_id = ?
-      ORDER BY timestamp DESC
-      LIMIT 1
+      ORDER BY timestamp ASC
     `,
-    )
-    .get(node_id);
+      )
+      .all();
 
-  if (!data) {
-    return res.status(404).json({
+    // Membuat workbook Excel
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "DESTRO Monitoring System";
+    workbook.created = new Date();
+
+    // Fungsi membuat sheet berdasarkan node
+    function buatSheetNode(namaSheet, nodeId) {
+      const sheet = workbook.addWorksheet(namaSheet);
+
+      sheet.columns = [
+        { header: "ID", key: "id", width: 10 },
+        { header: "Node ID", key: "node_id", width: 15 },
+        { header: "Tinggi Muka Air (m)", key: "water_level", width: 22 },
+        { header: "Curah Hujan", key: "rainfall", width: 18 },
+        { header: "Baterai (V)", key: "battery", width: 15 },
+        { header: "RSSI (dBm)", key: "rssi", width: 15 },
+        { header: "Waktu", key: "timestamp", width: 25 },
+      ];
+
+      const dataNode = allData.filter((row) => row.node_id === nodeId);
+
+      dataNode.forEach((row) => {
+        sheet.addRow(row);
+      });
+
+      sheet.getRow(1).font = { bold: true };
+      sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+      return dataNode.length;
+    }
+
+    // Sheet NODE 01 dan NODE 02
+    const totalNode1 = buatSheetNode("NODE_01_HULU", "NODE_01");
+    const totalNode2 = buatSheetNode("NODE_02_HILIR", "NODE_02");
+
+    // Sheet rekapitulasi
+    const rekap = workbook.addWorksheet("REKAPITULASI");
+
+    rekap.columns = [
+      { header: "Keterangan", key: "keterangan", width: 30 },
+      { header: "Jumlah", key: "jumlah", width: 20 },
+    ];
+
+    rekap.addRow({ keterangan: "Total Seluruh Data", jumlah: allData.length });
+    rekap.addRow({ keterangan: "Total Data NODE 01 (Hulu)", jumlah: totalNode1 });
+    rekap.addRow({ keterangan: "Total Data NODE 02 (Hilir)", jumlah: totalNode2 });
+
+    rekap.getRow(1).font = { bold: true };
+
+    // Mengirim file Excel untuk diunduh
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+    res.setHeader("Content-Disposition", 'attachment; filename="DESTRO_Data_Historis.xlsx"');
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Gagal membuat Excel:", error);
+    res.status(500).json({
       success: false,
-      message: "Data node belum tersedia",
+      message: "Gagal membuat file Excel",
     });
   }
-
-  res.json(data);
 });
 
 app.listen(PORT, "0.0.0.0", () => {
