@@ -319,6 +319,42 @@ app.get("/api/history", (req, res) => {
 
 // Mengambil data terbaru berdasarkan node
 // =====================================
+// Mengambil data terbaru berdasarkan node
+app.get("/api/latest/:node_id", (req, res) => {
+  const node_id = req.params.node_id;
+
+  try {
+    const data = db
+      .prepare(
+        `
+      SELECT *
+      FROM sensor_data
+      WHERE node_id = ?
+      ORDER BY timestamp DESC, id DESC
+      LIMIT 1
+    `,
+      )
+      .get(node_id);
+
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        message: "Data node belum tersedia",
+      });
+    }
+
+    res.json(data);
+  } catch (error) {
+    console.error("Gagal mengambil data terbaru:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Gagal mengambil data terbaru",
+    });
+  }
+});
+
+// =====================================
 // EXPORT DATA SENSOR KE FILE EXCEL
 // =====================================
 app.get("/api/export-excel", async (req, res) => {
