@@ -304,23 +304,48 @@ function setDeviceStatus(elementId, text, state) {
 // STATUS AIR
 // ======================================
 
-function getWaterStatus(waterLevel) {
-  if (waterLevel < 1) {
+function getWaterStatus(waterLevel, rainfall) {
+  // Threshold DESTRO mengikuti program Arduino
+  const BATAS_SIAGA = 0.5;
+  const BATAS_BAHAYA = 1.0;
+
+  const HUJAN_SIAGA = 10.0;
+  const HUJAN_BAHAYA = 20.0;
+
+  // Pastikan nilai sensor valid
+  const air = Number(waterLevel);
+  const hujan = Number(rainfall);
+
+  if (!Number.isFinite(air)) {
     return {
-      status: "AMAN",
-      className: "aman",
+      status: "DATA TIDAK VALID",
+      className: "offline",
     };
-  } else if (waterLevel < 2.0) {
-    return {
-      status: "SIAGA",
-      className: "siaga",
-    };
-  } else {
+  }
+
+  const intensitasHujan = Number.isFinite(hujan) ? hujan : 0;
+
+  // PRIORITAS 1: BAHAYA
+  if (air >= BATAS_BAHAYA || (intensitasHujan > HUJAN_BAHAYA && air >= 0.4)) {
     return {
       status: "BAHAYA",
       className: "bahaya",
     };
   }
+
+  // PRIORITAS 2: SIAGA
+  if (air >= BATAS_SIAGA || intensitasHujan >= HUJAN_SIAGA) {
+    return {
+      status: "SIAGA",
+      className: "siaga",
+    };
+  }
+
+  // PRIORITAS 3: AMAN
+  return {
+    status: "AMAN",
+    className: "aman",
+  };
 }
 
 // ======================================
