@@ -221,10 +221,17 @@ function updateNodeDisplay(nodeNumber, node) {
   }
 
   // ==================================
-  // UPDATE STATUS ESP32
+  // UPDATE STATUS PERANGKAT
   // ==================================
 
+  // ESP32
   setDeviceStatus(`deviceNode${nodeNumber}Status`, "● ONLINE", "online");
+
+  // Sensor JSN-SR04T
+  setDeviceStatus(`sensorNode${nodeNumber}Status`, "● DATA SENSOR DITERIMA", "online");
+
+  // Jalur komunikasi melalui MiFi
+  setDeviceStatus(`mifiNode${nodeNumber}Status`, "● JALUR DATA AKTIF", "online");
 
   return {
     seen: true,
@@ -232,7 +239,6 @@ function updateNodeDisplay(nodeNumber, node) {
     waterStatus: waterStatus.status,
   };
 }
-
 // ======================================
 // FORMAT NILAI SENSOR
 // ======================================
@@ -270,7 +276,6 @@ function setNodeUnavailable(nodeNumber, label) {
 
   if (connection) {
     connection.textContent = "● " + label;
-
     connection.className = "offline";
   }
 
@@ -278,11 +283,17 @@ function setNodeUnavailable(nodeNumber, label) {
 
   if (status) {
     status.textContent = label;
-
     status.className = "status-offline";
   }
 
+  // ESP32
   setDeviceStatus(`deviceNode${nodeNumber}Status`, "● " + label, "offline");
+
+  // Sensor JSN-SR04T
+  setDeviceStatus(`sensorNode${nodeNumber}Status`, "● MENUNGGU DATA", "offline");
+
+  // Jalur komunikasi MiFi
+  setDeviceStatus(`mifiNode${nodeNumber}Status`, "● TIDAK ADA DATA KE SERVER", "offline");
 }
 
 // ======================================
