@@ -254,44 +254,72 @@
           <span class="section-note">Komponen sistem</span>
         </div>
 
-        <div class="device-grid">
-          <div class="device">
-            <div class="device-icon">▣</div>
-            <div>
-              <span>ESP32 Node 01</span>
-              <strong class="device-offline" id="deviceNode1Status">
-    ● BELUM TERHUBUNG
-</strong>
-            </div>
-          </div>
+        
+<div class="device-grid">
 
-          <div class="device">
-            <div class="device-icon">▣</div>
-            <div>
-              <span>ESP32 Node 02</span>
-             <strong class="device-offline" id="deviceNode2Status">
-    ● BELUM TERHUBUNG
-</strong>
-            </div>
-          </div>
+  <!-- NODE 01 -->
+  <div class="device">
+    <div class="device-icon">▣</div>
+    <div>
+      <span>ESP32 Node 01</span>
+      <strong id="deviceNode1Status" class="device-offline">
+        ● BELUM TERHUBUNG
+      </strong>
+    </div>
+  </div>
 
-          <div class="device">
-            <div class="device-icon">⌁</div>
-            <div>
-              <span>Sensor JSN-SR04T</span>
-              <strong class="device-offline">● MENUNGGU DATA</strong>
-            </div>
-          </div>
+  <div class="device">
+    <div class="device-icon">⌁</div>
+    <div>
+      <span>Sensor JSN-SR04T Node 01</span>
+      <strong id="sensorNode1Status" class="device-offline">
+        ● MENUNGGU DATA
+      </strong>
+    </div>
+  </div>
 
-          <div class="device">
-            <div class="device-icon">⌁</div>
-            <div>
-              <span>MiFi 4G LTE</span>
-              <strong class="device-offline">● STATUS TIDAK TERSEDIA</strong>
-            </div>
-          </div>
-        </div>
-      </section>
+  <div class="device">
+    <div class="device-icon">⌁</div>
+    <div>
+      <span>Koneksi MiFi Node 01</span>
+      <strong id="mifiNode1Status" class="device-offline">
+        ● BELUM TERVERIFIKASI
+      </strong>
+    </div>
+  </div>
+
+  <!-- NODE 02 -->
+  <div class="device">
+    <div class="device-icon">▣</div>
+    <div>
+      <span>ESP32 Node 02</span>
+      <strong id="deviceNode2Status" class="device-offline">
+        ● BELUM TERHUBUNG
+      </strong>
+    </div>
+  </div>
+
+  <div class="device">
+    <div class="device-icon">⌁</div>
+    <div>
+      <span>Sensor JSN-SR04T Node 02</span>
+      <strong id="sensorNode2Status" class="device-offline">
+        ● MENUNGGU DATA
+      </strong>
+    </div>
+  </div>
+
+  <div class="device">
+    <div class="device-icon">⌁</div>
+    <div>
+      <span>Koneksi MiFi Node 02</span>
+      <strong id="mifiNode2Status" class="device-offline">
+        ● BELUM TERVERIFIKASI
+      </strong>
+    </div>
+  </div>
+
+</div>
 
       <!-- LOKASI -->
       <section>
@@ -329,8 +357,8 @@
 
             <div>
               <span>JARAK ANTAR NODE</span>
-              <strong>± 830 m</strong>
-              <p>Perkiraan jarak</p>
+              <strong>1,941 km</strong>
+              <p>Hasil pengukuran Google Maps</p>
             </div>
           </div>
         </div>
